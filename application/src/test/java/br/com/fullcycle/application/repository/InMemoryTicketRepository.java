@@ -4,7 +4,10 @@ import br.com.fullcycle.domain.event.ticket.Ticket;
 import br.com.fullcycle.domain.event.ticket.TicketId;
 import br.com.fullcycle.domain.event.ticket.TicketRepository;
 
+import br.com.fullcycle.domain.event.EventId;
+
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -20,6 +23,13 @@ public class InMemoryTicketRepository implements TicketRepository {
     @Override
     public Optional<Ticket> ticketOfId(TicketId anId) {
         return Optional.ofNullable(this.tickets.get(Objects.requireNonNull(anId).value()));
+    }
+
+    @Override
+    public List<Ticket> ticketsByEventId(final EventId eventId) {
+        return this.tickets.values().stream()
+                .filter(ticket -> ticket.eventId().equals(Objects.requireNonNull(eventId)))
+                .toList();
     }
 
     @Override

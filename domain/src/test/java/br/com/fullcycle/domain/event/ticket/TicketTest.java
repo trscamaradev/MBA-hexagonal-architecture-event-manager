@@ -39,4 +39,31 @@ public class TicketTest {
         Assertions.assertEquals(expectedCustomerId, actualTicket.customerId());
         Assertions.assertEquals(expectedTicketStatus, actualTicket.status());
     }
+
+    @Test
+    @DisplayName("Deve cancelar um ticket ativo")
+    public void testCancelTicket() {
+        final var aPartner = Partner.newPartner("John Doe", "41.536.538/0001-00", "john.doe@gmail.com");
+        final var aCustomer = Customer.newCustomer("John Doe", "123.456.789-01", "john.doe@gmail.com");
+        final var anEvent = Event.newEvent("Disney on Ice", "2021-01-01", 10, aPartner);
+        final var aTicket = Ticket.newTicket(aCustomer.customerId(), anEvent.eventId());
+
+        aTicket.cancel();
+
+        Assertions.assertEquals(TicketStatus.CANCELLED, aTicket.status());
+    }
+
+    @Test
+    @DisplayName("Cancelamento de ticket já cancelado deve ser idempotente")
+    public void testCancelAlreadyCancelledTicket() {
+        final var aPartner = Partner.newPartner("John Doe", "41.536.538/0001-00", "john.doe@gmail.com");
+        final var aCustomer = Customer.newCustomer("John Doe", "123.456.789-01", "john.doe@gmail.com");
+        final var anEvent = Event.newEvent("Disney on Ice", "2021-01-01", 10, aPartner);
+        final var aTicket = Ticket.newTicket(aCustomer.customerId(), anEvent.eventId());
+
+        aTicket.cancel();
+        aTicket.cancel();
+
+        Assertions.assertEquals(TicketStatus.CANCELLED, aTicket.status());
+    }
 }

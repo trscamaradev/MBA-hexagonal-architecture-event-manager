@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,6 +41,15 @@ public class TicketDatabaseRepository implements TicketRepository {
         Objects.requireNonNull(anId, "id cannot be null");
         return this.ticketJpaRepository.findById(UUID.fromString(anId.value()))
                 .map(TicketEntity::toTicket);
+    }
+
+    @Override
+    public List<Ticket> ticketsByEventId(final br.com.fullcycle.domain.event.EventId eventId) {
+        Objects.requireNonNull(eventId, "eventId cannot be null");
+        return this.ticketJpaRepository.findByEventId(UUID.fromString(eventId.value()))
+                .stream()
+                .map(TicketEntity::toTicket)
+                .toList();
     }
 
     @Override
