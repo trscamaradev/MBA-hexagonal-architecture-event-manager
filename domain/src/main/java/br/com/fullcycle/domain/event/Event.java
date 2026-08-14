@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
@@ -26,6 +27,7 @@ public class Event {
     private LocalDate date;
     private int totalSpots;
     private PartnerId partnerId;
+    private EventStatus status;
 
     public Event(
             final EventId eventId,
@@ -40,6 +42,7 @@ public class Event {
         this.setDate(date);
         this.setTotalSpots(totalSpots);
         this.setPartnerId(partnerId);
+        this.status = EventStatus.ACTIVE;
     }
 
     private Event(final EventId eventId, final Set<EventTicket> tickets) {
@@ -50,6 +53,7 @@ public class Event {
         this.eventId = eventId;
         this.tickets = tickets != null ? tickets : new HashSet<>(0);
         this.domainEvents = new HashSet<>(2);
+        this.status = EventStatus.ACTIVE;
     }
 
     public static Event newEvent(final String name, final String date, final Integer totalSpots, final Partner partner) {
@@ -64,10 +68,32 @@ public class Event {
             final String partnerId,
             final Set<EventTicket> tickets
     ) {
-        return new Event(EventId.with(id), name, date, totalSpots, PartnerId.with(partnerId), tickets);
+        return restore(id, name, date, totalSpots, partnerId, tickets, EventStatus.ACTIVE.name());
+    }
+
+    public static Event restore(
+            final String id,
+            final String name,
+            final String date,
+            final int totalSpots,
+            final String partnerId,
+            final Set<EventTicket> tickets,
+            final String status
+    ) {
+        final var event = new Event(EventId.with(id), tickets);
+        event.setName(name);
+        event.setDate(date);
+        event.setTotalSpots(totalSpots);
+        event.setPartnerId(PartnerId.with(partnerId));
+        event.status = status == null ? EventStatus.ACTIVE : EventStatus.valueOf(status.toUpperCase(Locale.ROOT));
+        return event;
     }
 
     public EventTicket reserveTicket(final CustomerId aCustomerId) {
+        if (this.status == EventStatus.CANCELLED) {
+            throw new ValidationException("Event is cancelled");
+        }
+
         this.allTickets().stream()
                 .filter(it -> Objects.equals(it.customerId(), aCustomerId))
                 .findFirst()
@@ -88,6 +114,15 @@ public class Event {
         return aTicket;
     }
 
+    public void cancel() {
+        if (this.status == EventStatus.CANCELLED) {
+            throw new ValidationException("Event already cancelled");
+        }
+
+        this.status = EventStatus.CANCELLED;
+        this.domainEvents.add(new EventCancelled(this.eventId));
+    }
+
     public EventId eventId() {
         return eventId;
     }
@@ -106,6 +141,10 @@ public class Event {
 
     public PartnerId partnerId() {
         return partnerId;
+    }
+
+    public EventStatus status() {
+        return status;
     }
 
     public Set<EventTicket> allTickets() {

@@ -1,16 +1,22 @@
 package br.com.fullcycle.infrastructure.rest;
 
+import br.com.fullcycle.application.Presenter;
+import br.com.fullcycle.application.event.CancelEventUseCase;
 import br.com.fullcycle.application.event.CreateEventUseCase;
+import br.com.fullcycle.application.event.GetEventByIdUseCase;
 import br.com.fullcycle.application.event.SubscribeCustomerToEventUseCase;
 import br.com.fullcycle.domain.exceptions.ValidationException;
 import br.com.fullcycle.infrastructure.dtos.NewEventDTO;
 import br.com.fullcycle.infrastructure.dtos.SubscribeDTO;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 import java.util.Objects;
+import java.util.Optional;
 
 // Adapter
 @RestController
@@ -19,13 +25,33 @@ public class EventController {
 
     private final CreateEventUseCase createEventUseCase;
     private final SubscribeCustomerToEventUseCase subscribeCustomerToEventUseCase;
+    private final CancelEventUseCase cancelEventUseCase;
+    private final GetEventByIdUseCase getEventByIdUseCase;
+    private final Presenter<Optional<GetEventByIdUseCase.Output>, Object> privateGetEventPresenter;
+    private final Presenter<Optional<GetEventByIdUseCase.Output>, Object> publicGetEventPresenter;
 
     public EventController(
             final CreateEventUseCase createEventUseCase,
             final SubscribeCustomerToEventUseCase subscribeCustomerToEventUseCase
     ) {
+        this(createEventUseCase, subscribeCustomerToEventUseCase, null, null, null, null);
+    }
+
+    @Autowired
+    public EventController(
+            final CreateEventUseCase createEventUseCase,
+            final SubscribeCustomerToEventUseCase subscribeCustomerToEventUseCase,
+            final CancelEventUseCase cancelEventUseCase,
+            final GetEventByIdUseCase getEventByIdUseCase,
+            @Qualifier("privateGetEvent") final Presenter<Optional<GetEventByIdUseCase.Output>, Object> privateGetEventPresenter,
+            @Qualifier("publicGetEvent") final Presenter<Optional<GetEventByIdUseCase.Output>, Object> publicGetEventPresenter
+    ) {
         this.createEventUseCase = Objects.requireNonNull(createEventUseCase);
         this.subscribeCustomerToEventUseCase = Objects.requireNonNull(subscribeCustomerToEventUseCase);
+        this.cancelEventUseCase = cancelEventUseCase;
+        this.getEventByIdUseCase = getEventByIdUseCase;
+        this.privateGetEventPresenter = privateGetEventPresenter;
+        this.publicGetEventPresenter = publicGetEventPresenter;
     }
 
     @PostMapping
@@ -47,6 +73,30 @@ public class EventController {
             final var output =
                     subscribeCustomerToEventUseCase.execute(new SubscribeCustomerToEventUseCase.Input(dto.customerId(), id));
 
+            return ResponseEntity.ok(output);
+        } catch (ValidationException ex) {
+            return ResponseEntity.unprocessableEntity().body(ex.getMessage());
+        }
+    }
+
+    @GetMapping("/{id}")
+    public Object get(@PathVariable String id, @RequestHeader(name = "X-Public", required = false) String xPublic) {
+        if (getEventByIdUseCase == null || privateGetEventPresenter == null || publicGetEventPresenter == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        final Presenter<Optional<GetEventByIdUseCase.Output>, Object> presenter = xPublic != null ? publicGetEventPresenter : privateGetEventPresenter;
+        return getEventByIdUseCase.execute(new GetEventByIdUseCase.Input(id), presenter);
+    }
+
+    @PostMapping(value = "/{id}/cancel")
+    public ResponseEntity<?> cancel(@PathVariable String id) {
+        if (cancelEventUseCase == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        try {
+            final var output = cancelEventUseCase.execute(new CancelEventUseCase.Input(id));
             return ResponseEntity.ok(output);
         } catch (ValidationException ex) {
             return ResponseEntity.unprocessableEntity().body(ex.getMessage());

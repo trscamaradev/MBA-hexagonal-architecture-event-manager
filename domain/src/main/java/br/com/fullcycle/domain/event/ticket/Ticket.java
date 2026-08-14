@@ -50,6 +50,13 @@ public class Ticket {
         return aTicket;
     }
 
+    public void cancel() {
+        if (this.status == TicketStatus.CANCELLED) {
+            return;
+        }
+        this.status = TicketStatus.CANCELLED;
+    }
+
     public TicketId ticketId() {
         return ticketId;
     }
