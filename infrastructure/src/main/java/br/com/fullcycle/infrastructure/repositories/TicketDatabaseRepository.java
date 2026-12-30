@@ -1,6 +1,7 @@
 package br.com.fullcycle.infrastructure.repositories;
 
 import br.com.fullcycle.domain.DomainEvent;
+import br.com.fullcycle.domain.event.EventId;
 import br.com.fullcycle.domain.event.ticket.Ticket;
 import br.com.fullcycle.domain.event.ticket.TicketId;
 import br.com.fullcycle.domain.event.ticket.TicketRepository;
@@ -44,7 +45,7 @@ public class TicketDatabaseRepository implements TicketRepository {
     }
 
     @Override
-    public List<Ticket> ticketsByEventId(final br.com.fullcycle.domain.event.EventId eventId) {
+    public List<Ticket> ticketsByEventId(final EventId eventId) {
         Objects.requireNonNull(eventId, "eventId cannot be null");
         return this.ticketJpaRepository.findByEventId(UUID.fromString(eventId.value()))
                 .stream()

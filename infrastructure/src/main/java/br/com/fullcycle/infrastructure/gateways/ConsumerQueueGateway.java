@@ -6,7 +6,6 @@ import br.com.fullcycle.domain.event.EventCancelled;
 import br.com.fullcycle.domain.event.EventTicketReserved;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
@@ -19,18 +18,13 @@ public class ConsumerQueueGateway implements QueueGateway {
     private final CancelEventTicketsUseCase cancelEventTicketsUseCase;
     private final ObjectMapper mapper;
 
-    public ConsumerQueueGateway(final CreateTicketForCustomerUseCase createTicketForCustomerUseCase, final ObjectMapper mapper) {
-        this(createTicketForCustomerUseCase, null, mapper);
-    }
-
-    @Autowired
     public ConsumerQueueGateway(
             final CreateTicketForCustomerUseCase createTicketForCustomerUseCase,
             final CancelEventTicketsUseCase cancelEventTicketsUseCase,
             final ObjectMapper mapper
     ) {
         this.createTicketForCustomerUseCase = Objects.requireNonNull(createTicketForCustomerUseCase);
-        this.cancelEventTicketsUseCase = cancelEventTicketsUseCase;
+        this.cancelEventTicketsUseCase = Objects.requireNonNull(cancelEventTicketsUseCase);
         this.mapper = Objects.requireNonNull(mapper);
     }
 
@@ -47,7 +41,7 @@ public class ConsumerQueueGateway implements QueueGateway {
             return;
         }
 
-        if (content.contains("event.cancelled") && this.cancelEventTicketsUseCase != null) {
+        if (content.contains("event.cancelled")) {
             final var dto = safeRead(content, EventCancelled.class);
             this.cancelEventTicketsUseCase.execute(new CancelEventTicketsUseCase.Input(dto.eventId()));
         }

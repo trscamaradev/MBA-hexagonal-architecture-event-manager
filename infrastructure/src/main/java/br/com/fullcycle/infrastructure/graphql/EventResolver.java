@@ -6,7 +6,6 @@ import br.com.fullcycle.application.event.GetEventByIdUseCase;
 import br.com.fullcycle.application.event.SubscribeCustomerToEventUseCase;
 import br.com.fullcycle.infrastructure.dtos.NewEventDTO;
 import br.com.fullcycle.infrastructure.dtos.SubscribeDTO;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
@@ -25,22 +24,14 @@ public class EventResolver {
 
     public EventResolver(
             final CreateEventUseCase createEventUseCase,
-            final SubscribeCustomerToEventUseCase subscribeCustomerToEventUseCase
-    ) {
-        this(createEventUseCase, subscribeCustomerToEventUseCase, null, null);
-    }
-
-    @Autowired
-    public EventResolver(
-            final CreateEventUseCase createEventUseCase,
             final SubscribeCustomerToEventUseCase subscribeCustomerToEventUseCase,
             final CancelEventUseCase cancelEventUseCase,
             final GetEventByIdUseCase getEventByIdUseCase
     ) {
         this.createEventUseCase = Objects.requireNonNull(createEventUseCase);
         this.subscribeCustomerToEventUseCase = Objects.requireNonNull(subscribeCustomerToEventUseCase);
-        this.cancelEventUseCase = cancelEventUseCase;
-        this.getEventByIdUseCase = getEventByIdUseCase;
+        this.cancelEventUseCase = Objects.requireNonNull(cancelEventUseCase);
+        this.getEventByIdUseCase = Objects.requireNonNull(getEventByIdUseCase);
     }
 
     @MutationMapping
@@ -56,17 +47,11 @@ public class EventResolver {
 
     @MutationMapping
     public CancelEventUseCase.Output cancelEvent(@Argument String id) {
-        if (cancelEventUseCase == null) {
-            return null;
-        }
         return cancelEventUseCase.execute(new CancelEventUseCase.Input(id));
     }
 
     @QueryMapping
     public GetEventByIdUseCase.Output eventOfId(@Argument String id) {
-        if (getEventByIdUseCase == null) {
-            return null;
-        }
         return getEventByIdUseCase.execute(new GetEventByIdUseCase.Input(id)).orElse(null);
     }
 }
