@@ -8,8 +8,6 @@ import br.com.fullcycle.application.event.SubscribeCustomerToEventUseCase;
 import br.com.fullcycle.domain.exceptions.ValidationException;
 import br.com.fullcycle.infrastructure.dtos.NewEventDTO;
 import br.com.fullcycle.infrastructure.dtos.SubscribeDTO;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -32,26 +30,18 @@ public class EventController {
 
     public EventController(
             final CreateEventUseCase createEventUseCase,
-            final SubscribeCustomerToEventUseCase subscribeCustomerToEventUseCase
-    ) {
-        this(createEventUseCase, subscribeCustomerToEventUseCase, null, null, null, null);
-    }
-
-    @Autowired
-    public EventController(
-            final CreateEventUseCase createEventUseCase,
             final SubscribeCustomerToEventUseCase subscribeCustomerToEventUseCase,
             final CancelEventUseCase cancelEventUseCase,
             final GetEventByIdUseCase getEventByIdUseCase,
-            @Qualifier("privateGetEvent") final Presenter<Optional<GetEventByIdUseCase.Output>, Object> privateGetEventPresenter,
-            @Qualifier("publicGetEvent") final Presenter<Optional<GetEventByIdUseCase.Output>, Object> publicGetEventPresenter
+            final Presenter<Optional<GetEventByIdUseCase.Output>, Object> privateGetEvent,
+            final Presenter<Optional<GetEventByIdUseCase.Output>, Object> publicGetEvent
     ) {
         this.createEventUseCase = Objects.requireNonNull(createEventUseCase);
         this.subscribeCustomerToEventUseCase = Objects.requireNonNull(subscribeCustomerToEventUseCase);
-        this.cancelEventUseCase = cancelEventUseCase;
-        this.getEventByIdUseCase = getEventByIdUseCase;
-        this.privateGetEventPresenter = privateGetEventPresenter;
-        this.publicGetEventPresenter = publicGetEventPresenter;
+        this.cancelEventUseCase = Objects.requireNonNull(cancelEventUseCase);
+        this.getEventByIdUseCase = Objects.requireNonNull(getEventByIdUseCase);
+        this.privateGetEventPresenter = Objects.requireNonNull(privateGetEvent);
+        this.publicGetEventPresenter = Objects.requireNonNull(publicGetEvent);
     }
 
     @PostMapping
@@ -81,20 +71,17 @@ public class EventController {
 
     @GetMapping("/{id}")
     public Object get(@PathVariable String id, @RequestHeader(name = "X-Public", required = false) String xPublic) {
-        if (getEventByIdUseCase == null || privateGetEventPresenter == null || publicGetEventPresenter == null) {
-            return ResponseEntity.notFound().build();
+        Presenter<Optional<GetEventByIdUseCase.Output>, Object> presenter = privateGetEventPresenter;
+
+        if (xPublic != null) {
+            presenter = publicGetEventPresenter;
         }
 
-        final Presenter<Optional<GetEventByIdUseCase.Output>, Object> presenter = xPublic != null ? publicGetEventPresenter : privateGetEventPresenter;
         return getEventByIdUseCase.execute(new GetEventByIdUseCase.Input(id), presenter);
     }
 
     @PostMapping(value = "/{id}/cancel")
     public ResponseEntity<?> cancel(@PathVariable String id) {
-        if (cancelEventUseCase == null) {
-            return ResponseEntity.notFound().build();
-        }
-
         try {
             final var output = cancelEventUseCase.execute(new CancelEventUseCase.Input(id));
             return ResponseEntity.ok(output);

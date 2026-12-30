@@ -1,11 +1,13 @@
 type Query {
     customerOfId(id: ID!): Customer
     partnerOfId(id: ID!): Partner
+    eventOfId(id: ID!): Event
 }
 
 type Mutation {
     createCustomer(input: CustomerInput): Customer!
     createEvent(input: EventInput): Event!
+    cancelEvent(id: ID!): CancelEventResult!
     createPartner(input: PartnerInput): Partner!
     subscribeCustomerToEvent(input: SubscribeInput): Subscribe!
 }
@@ -28,6 +30,12 @@ type Event {
     date: String!
     totalSpots: Int!
     name: String!
+    status: String
+}
+
+type CancelEventResult {
+    id: ID!
+    status: String!
 }
 
 input EventInput {
